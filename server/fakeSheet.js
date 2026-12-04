@@ -18,10 +18,11 @@ function initialValues() {
   ]
 }
 
-export function createFakeSheet() {
+export function createFakeSheet(tab = 'Fake 10E') {
   const values = initialValues()
 
   return {
+    tab,
     async readValues() {
       return values.map((row) => [...row]) // copy, like a fresh API response
     },
