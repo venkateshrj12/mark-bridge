@@ -1,6 +1,6 @@
 // The API logic, independent of the hosting platform.
 // Input { method, body, env } → output { status, body }. Cloudflare (and the local dev server)
-// wrap this in a few lines; see functions/api/marks.js and vite.config.js.
+// wrap this in a few lines; see worker/index.js and vite.config.js.
 // `getSheet(env)` returns { tab, readValues, writeCells } — the real Google sheet or the fake one.
 import { parseRows, planUpdates } from './marks.js'
 

@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// In production, Cloudflare runs functions/api/marks.js for /api/marks.
+// In production, the Cloudflare Worker (worker/index.js) answers /api/marks.
 // Locally, `vite` only serves the React app, so this small plugin answers /api/marks
 // with the same handler. That way `npm run dev` is the only command you need.
 function apiDevServer() {

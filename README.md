@@ -6,17 +6,17 @@ Look up and edit class marks kept in a Google Sheet, from a phone.
 - **Sessions**: search for a session (e.g. `3`), then open it to see every student's mark.
 - **Edit**: both detail screens have Edit → Save / Cancel. Save writes the changed cells straight back to the sheet.
 
-Built with React + Vite, hosted on Cloudflare Pages, and it talks to Google Sheets through a service account.
+Built with React + Vite, hosted on Cloudflare Workers, and it talks to Google Sheets through a service account.
 
 ---
 
 ## How it works
 
 ```
-Phone / browser                Cloudflare Pages                     Google
+Phone / browser                Cloudflare Worker                    Google
 ┌───────────────┐   fetch    ┌───────────────────────────┐ Sheets API ┌──────────────┐
 │ React app     │ ─────────▶ │ /api/marks                │ ─────────▶ │ Google Sheet │
-│ (src/)        │ ◀───────── │ functions/api/marks.js    │ ◀───────── │ tab "10E"    │
+│ (src/)        │ ◀───────── │ worker/index.js           │ ◀───────── │ tab "10E"    │
 └───────────────┘    JSON    └───────────────────────────┘            └──────────────┘
 ```
 
@@ -35,7 +35,8 @@ The browser never sees the Google key. Only the `/api/marks` function holds it.
 | `src/components/MarkCell.jsx` | A mark, or an input box while editing | conditional rendering |
 | `src/lib/*` | Plain functions: search matching, mark parsing | pure functions (easy to test) |
 | `src/api.js` | The only place the browser calls the server | `fetch` |
-| `functions/api/marks.js` | The Cloudflare Pages Function for `/api/marks` (a few lines around the handler). Every file in `functions/` becomes a URL, so keep tests out of that folder | web `Request` / `Response` |
+| `worker/index.js` | The Cloudflare Worker for `/api/marks` (a few lines around the handler) | web `Request` / `Response` |
+| `wrangler.jsonc` | Worker settings: `/api/*` → the Worker, every other URL → the built app (and `index.html` for page URLs) | |
 | `server/handler.js` | The API itself: `{ method, body, env }` → `{ status, body }`, no platform code | |
 | `server/api.js` | Chooses the fake sheet or the real Google sheet from env vars | |
 | `server/marks.js` | Understands the sheet layout; plans safe writes | pure functions |
@@ -99,33 +100,32 @@ column shows up automatically.
 
 ---
 
-## Deploy to Cloudflare Pages
+## Deploy to Cloudflare Workers
 
 1. Push this repo to GitHub.
-2. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**, pick the repo.
-   - Framework preset: **None** (or Vite)
+2. Cloudflare dashboard → **Workers & Pages → Create → Import a repository**, pick the repo.
+   - Project name: `mark-bridge` (must match `name` in `wrangler.jsonc`)
    - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Cloudflare finds `functions/` by itself and serves `functions/api/marks.js` at `/api/marks`.
-3. Before the first deploy, under **Environment variables** add (use **Encrypt** for the key):
-   - `GOOGLE_SERVICE_ACCOUNT_JSON`: the one-line JSON
+   - Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`)
+3. The Worker → **Settings → Variables and Secrets**, add:
+   - `GOOGLE_SERVICE_ACCOUNT_JSON` as a **Secret**: the one-line JSON
    - `SHEET_ID`
    - `SHEET_TAB`: `10E` (or `Copy of 10E` while testing)
    - Leave `USE_FAKE_SHEET` unset.
-4. **Save and Deploy**, then open the `*.pages.dev` URL on the phone.
+4. Open the `*.workers.dev` URL on the phone.
    Tip: "Add to Home Screen" makes it feel like an app.
 
-Every push to `main` deploys again. Changing an environment variable needs a new deploy
-(Deployments → the latest one → **Retry deployment**) to take effect.
+Every push to `main` builds and deploys again. Changing a variable in the dashboard deploys a new
+version straight away. `keep_vars` in `wrangler.jsonc` stops a deploy from wiping dashboard variables.
 
-Refreshing a page like `/students/12` works without any redirect rules: when the build has no
-`404.html`, Cloudflare Pages treats it as a single-page app and serves `index.html`.
+Quick check after a deploy: open `<your URL>/api/marks`. You should see JSON; an `error` field tells
+you which setting is missing.
 
 To try the Cloudflare version locally (reads settings from `.env`):
 
 ```bash
 npm run build
-npx wrangler pages dev dist
+npx wrangler dev
 ```
 
 There's no login: anyone with the link can view and edit marks. Share the link privately.
@@ -136,5 +136,5 @@ There's no login: anyone with the link can view and edit marks. Share the link p
 
 1. Google Cloud → the service account → **Keys** → delete the key. The leaked-key risk goes away with it.
 2. In the sheet, **Share** → remove the service-account email.
-3. Cloudflare → Workers & Pages → the project → Settings → **Delete project** (or at least remove the env vars).
+3. Cloudflare → Workers & Pages → `mark-bridge` → Settings → **Delete** (or at least remove the variables and secrets).
 4. Delete the local key file and `.env`.

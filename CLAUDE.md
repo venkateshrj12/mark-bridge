@@ -16,8 +16,8 @@ Plan: `docs/superpowers/plans/2026-12-05-markbridge.md`
 ## Layout
 
 - `src/` — React app (pages, components, hooks, lib)
-- `functions/api/marks.js` — Cloudflare Pages Function for `/api/marks` (every file in `functions/` becomes a route,
-  so its test lives in `server/`)
+- `worker/index.js` — Cloudflare Worker for `/api/marks`; `wrangler.jsonc` routes `/api/*` to it and serves `dist/`
+  for everything else (SPA fallback)
 - `server/` — host-neutral API: `handler.js` ({method, body} → {status, body}), `api.js` (picks
   fake or Google sheet from env), `marks.js` (pure parse/plan, unit-tested), `sheet.js` (Google Sheets over plain fetch + Web Crypto; no Node-only libraries, it runs on Cloudflare),
   `fakeSheet.js` (made-up data)

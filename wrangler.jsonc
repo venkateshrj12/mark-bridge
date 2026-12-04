@@ -1,0 +1,18 @@
+// Cloudflare Worker settings. Cloudflare's build runs `npm run build`, then `npx wrangler deploy`,
+// which reads this file.
+{
+  "name": "mark-bridge", // must match the Worker's name in the Cloudflare dashboard
+  "main": "worker/index.js", // the code that answers /api/marks
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist", // the built React app
+    // A URL with no matching file (like /students/12) gets index.html, and the React app
+    // picks the page from the URL. Without this, refreshing a page would show "Not found".
+    "not_found_handling": "single-page-application",
+    // Send /api/* to our code. Everything else is served straight from ./dist.
+    "run_worker_first": ["/api/*"]
+  },
+  // Keep variables set in the dashboard (SHEET_ID, SHEET_TAB) when deploying. Without this,
+  // each deploy would remove the ones not listed here. Secrets are always kept.
+  "keep_vars": true
+}

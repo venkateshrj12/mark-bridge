@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { onRequest } from '../functions/api/marks.js'
+import worker from '../worker/index.js'
 
-// Cloudflare calls the function with { request, env }; env holds the dashboard settings.
+// Cloudflare calls worker.fetch(request, env); env holds the dashboard settings.
 const env = { USE_FAKE_SHEET: 'true' }
-const marks = (request) => onRequest({ request, env })
+const marks = (request) => worker.fetch(request, env)
 
-test('Cloudflare function answers GET with JSON from the fake sheet', async () => {
+test('Worker answers GET with JSON from the fake sheet', async () => {
   const res = await marks(new Request('http://localhost/api/marks'))
   expect(res.status).toBe(200)
   expect(res.headers.get('content-type')).toContain('application/json')
@@ -13,7 +13,7 @@ test('Cloudflare function answers GET with JSON from the fake sheet', async () =
   expect(body.sessions).toHaveLength(13)
 })
 
-test('Cloudflare function passes the POST body to the handler', async () => {
+test('Worker passes the POST body to the handler', async () => {
   const res = await marks(
     new Request('http://localhost/api/marks', {
       method: 'POST',
@@ -26,7 +26,12 @@ test('Cloudflare function passes the POST body to the handler', async () => {
   expect(body.students.find((s) => s.row === 6).marks['Session 4']).toBe(8)
 })
 
-test('Cloudflare function rejects a POST body that is not JSON with 400', async () => {
+test('Worker rejects a POST body that is not JSON with 400', async () => {
   const res = await marks(new Request('http://localhost/api/marks', { method: 'POST', body: 'not json' }))
   expect(res.status).toBe(400)
+})
+
+test('Worker answers 404 for other /api paths', async () => {
+  const res = await marks(new Request('http://localhost/api/other'))
+  expect(res.status).toBe(404)
 })
