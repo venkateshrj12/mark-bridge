@@ -49,6 +49,12 @@ describe('parseRows', () => {
     expect(students[1].marks).toEqual({ 'Session 1': null, 'Session 2': null })
   })
 
+  test('reads odd cell contents honestly', () => {
+    const { students } = parseRows([HEADER, [1, 'X1', 'ANA', 'Techno', 'E', ' ', ' 7 '], [2, 'X2', 'BEN', 'Techno', 'E', 'AB', -1]])
+    expect(students[0].marks).toEqual({ 'Session 1': null, 'Session 2': 7 }) // a stray space is not 0
+    expect(students[1].marks).toEqual({ 'Session 1': 'AB', 'Session 2': -1 }) // text is kept as text
+  })
+
   test('treats an empty-string mark as not marked', () => {
     const { students } = parseRows([HEADER, [1, 'X1', 'ANA', 'Techno', 'E', '', 4]])
     expect(students[0].marks).toEqual({ 'Session 1': null, 'Session 2': 4 })
@@ -60,7 +66,7 @@ describe('parseRows', () => {
 })
 
 describe('planUpdates', () => {
-  const ana = { row: 2, adminNo: 'X1', name: 'ANA' }
+  const ana = { row: 2, adminNo: 'X1', name: 'ANA', sec: 'E' }
 
   test('plans a cell write by session header', () => {
     const plan = planUpdates(sheet(), '10E', [{ ...ana, session: 'Session 2', value: 7 }])
@@ -79,7 +85,7 @@ describe('planUpdates', () => {
 
   test('refuses update when row identity changed', () => {
     const plan = planUpdates(sheet(), '10E', [
-      { row: 2, adminNo: 'X2', name: 'BEN', session: 'Session 1', value: 5 }, // row 2 is ANA now
+      { row: 2, adminNo: 'X2', name: 'BEN', sec: 'G', session: 'Session 1', value: 5 }, // row 2 is ANA now
     ])
     expect(plan.data).toEqual([])
     expect(plan.errors).toHaveLength(1)
@@ -87,7 +93,16 @@ describe('planUpdates', () => {
   })
 
   test('refuses when only the name differs (duplicate admission numbers exist)', () => {
-    const plan = planUpdates(sheet(), '10E', [{ row: 2, adminNo: 'X1', name: 'ANNA', session: 'Session 1', value: 5 }])
+    const plan = planUpdates(sheet(), '10E', [{ row: 2, adminNo: 'X1', name: 'ANNA', sec: 'E', session: 'Session 1', value: 5 }])
+    expect(plan.data).toEqual([])
+    expect(plan.errors).toHaveLength(1)
+  })
+
+  test('refuses the twin row of a duplicated student (section differs)', () => {
+    const twins = [HEADER, [1, 'X1', 'ANA', 'Techno', 'E'], [2, 'X1', 'ANA', 'Techno', 'G']]
+    // The app loaded the Sec G twin at row 3, but a row was deleted above: row 2 is now Sec G and row 3 is gone,
+    // or the twins swapped. Either way, row 2 holds Sec E, so a Sec G update for row 2 must be refused.
+    const plan = planUpdates(twins, '10E', [{ row: 2, adminNo: 'X1', name: 'ANA', sec: 'G', session: 'Session 1', value: 5 }])
     expect(plan.data).toEqual([])
     expect(plan.errors).toHaveLength(1)
   })
@@ -95,8 +110,8 @@ describe('planUpdates', () => {
   test('refuses unknown session and out-of-range row', () => {
     const plan = planUpdates(sheet(), '10E', [
       { ...ana, session: 'Session 99', value: 5 },
-      { row: 50, adminNo: 'X9', name: 'ZED', session: 'Session 1', value: 5 },
-      { row: 1, adminNo: 'Admin No', name: 'Student Name', session: 'Session 1', value: 5 }, // header row
+      { row: 50, adminNo: 'X9', name: 'ZED', sec: 'A', session: 'Session 1', value: 5 },
+      { row: 1, adminNo: 'Admin No', name: 'Student Name', sec: 'Sec', session: 'Session 1', value: 5 }, // header row
     ])
     expect(plan.data).toEqual([])
     expect(plan.errors).toHaveLength(3)

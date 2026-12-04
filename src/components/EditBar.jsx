@@ -10,6 +10,11 @@ export default function EditBar({ editor }) {
   }
   return (
     <div className="edit-bar">
+      {editor.problem && (
+        <p className="edit-problem" role="alert">
+          {editor.problem}
+        </p>
+      )}
       <button type="button" className="secondary" onClick={editor.cancel} disabled={editor.saving}>
         Cancel
       </button>

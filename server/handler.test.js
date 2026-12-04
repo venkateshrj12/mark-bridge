@@ -22,7 +22,7 @@ describe('marks API handler', () => {
     const handler = createHandler(() => sheet)
     const res = await call(handler, {
       method: 'POST',
-      body: { updates: [{ row: 6, adminNo: 'TST1005', name: 'ESHAN GOWDA', session: 'Session 3', value: 11 }] },
+      body: { updates: [{ row: 6, adminNo: 'TST1005', name: 'ESHAN GOWDA', sec: 'B', session: 'Session 3', value: 11 }] },
     })
     expect(res.status).toBe(200)
     const eshan = res.body.students.find((s) => s.row === 6)
@@ -36,14 +36,33 @@ describe('marks API handler', () => {
       method: 'POST',
       body: {
         updates: [
-          { row: 2, adminNo: 'TST1001', name: 'AARAV MEHTA', session: 'Session 2', value: 4 }, // valid
-          { row: 3, adminNo: 'TST1002', name: 'SOMEONE ELSE', session: 'Session 2', value: 4 }, // stale row
+          { row: 2, adminNo: 'TST1001', name: 'AARAV MEHTA', sec: 'E', session: 'Session 2', value: 4 }, // valid
+          { row: 3, adminNo: 'TST1002', name: 'SOMEONE ELSE', sec: 'E', session: 'Session 2', value: 4 }, // stale row
         ],
       },
     })
     expect(res.status).toBe(409)
     expect(res.body.error).toContain('SOMEONE ELSE')
     expect(writeCells).not.toHaveBeenCalled()
+  })
+
+  test('a save that worked is reported as saved even if reloading afterwards fails', async () => {
+    const sheet = createFakeSheet()
+    const realRead = sheet.readValues
+    let reads = 0
+    sheet.readValues = async () => {
+      reads += 1
+      if (reads === 2) throw new Error('Google hiccup') // the re-read after writing
+      return realRead()
+    }
+    const res = await call(createHandler(() => sheet), {
+      method: 'POST',
+      body: { updates: [{ row: 6, adminNo: 'TST1005', name: 'ESHAN GOWDA', sec: 'B', session: 'Session 3', value: 11 }] },
+    })
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ saved: true, reloadFailed: true })
+    const after = await realRead()
+    expect(after[5][7]).toBe(11) // row 6, column H (Session 3) really was written
   })
 
   test('POST with no updates is a 400', async () => {

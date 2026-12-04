@@ -20,9 +20,11 @@ export default function SessionDetail() {
   const entries = session
     ? data.students.map((s) => ({
         key: String(s.row),
+        label: `${s.name}, Sec ${s.sec || '?'}`,
         row: s.row,
         adminNo: s.adminNo,
         name: s.name,
+        sec: s.sec,
         session,
         value: s.marks[session],
       }))

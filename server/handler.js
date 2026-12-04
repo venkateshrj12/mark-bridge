@@ -25,7 +25,13 @@ export function createHandler(getSheet) {
           return { status: 409, body: { error: `Nothing was saved. ${errors.join('; ')}` } }
         }
         await sheet.writeCells(data)
-        return { status: 200, body: parseRows(await sheet.readValues()) }
+        try {
+          return { status: 200, body: parseRows(await sheet.readValues()) }
+        } catch (err) {
+          // The write worked; only reloading failed. Say so, rather than "not saved".
+          console.error('[api/marks] reload after save failed', err)
+          return { status: 200, body: { saved: true, reloadFailed: true } }
+        }
       }
 
       return { status: 405, body: { error: `Method ${method} not allowed` } }

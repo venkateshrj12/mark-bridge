@@ -18,7 +18,7 @@ test('Netlify function passes the POST body to the handler', async () => {
     new Request('http://localhost/api/marks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ updates: [{ row: 6, adminNo: 'TST1005', name: 'ESHAN GOWDA', session: 'Session 4', value: 8 }] }),
+      body: JSON.stringify({ updates: [{ row: 6, adminNo: 'TST1005', name: 'ESHAN GOWDA', sec: 'B', session: 'Session 4', value: 8 }] }),
     }),
   )
   expect(res.status).toBe(200)

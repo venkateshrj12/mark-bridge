@@ -396,3 +396,16 @@ button.secondary {
   font-size: 0.78rem;
   text-align: right;
 }
+
+.edit-bar {
+  flex-wrap: wrap;
+}
+
+.edit-problem {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  color: var(--danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}

@@ -28,8 +28,14 @@ function text(value) {
   return value === undefined || value === null ? '' : String(value).trim()
 }
 
+// Numbers stay numbers. Blank (or just spaces) means "not marked" — never 0.
+// Anything else (e.g. "AB" for absent) is kept as text so it is shown as-is.
 function toMark(value) {
-  return typeof value === 'number' ? value : value === undefined || value === '' ? null : Number(value)
+  if (typeof value === 'number') return value
+  const t = text(value)
+  if (t === '') return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : t
 }
 
 /**
@@ -90,7 +96,13 @@ export function planUpdates(values, tab, updates) {
       continue
     }
     const cells = u.row >= 2 ? values[u.row - 1] : undefined
-    if (!cells || text(cells[COL.adminNo]) !== text(u.adminNo) || text(cells[COL.name]) !== text(u.name)) {
+    // Admin No + Name + Section: the same student can appear twice, in two sections.
+    const sameStudent =
+      cells &&
+      text(cells[COL.adminNo]) === text(u.adminNo) &&
+      text(cells[COL.name]) === text(u.name) &&
+      text(cells[COL.sec]) === text(u.sec)
+    if (!sameStudent) {
       errors.push(`${who}: row ${u.row} no longer holds this student (was the sheet sorted or edited?)`)
       continue
     }

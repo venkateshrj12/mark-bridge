@@ -30,9 +30,14 @@ export function DataProvider({ children }) {
 
   // Saving returns fresh data from the sheet, so every screen updates right away.
   // Errors are thrown to the caller (the edit screen), which keeps the user's edits.
-  const save = useCallback(async (updates) => {
-    setData(await saveMarks(updates))
-  }, [])
+  const save = useCallback(
+    async (updates) => {
+      const result = await saveMarks(updates)
+      if (result.students) setData(result)
+      else await refresh() // saved, but the server could not send fresh data: load it now
+    },
+    [refresh],
+  )
 
   return <DataContext.Provider value={{ data, loading, error, refresh, save }}>{children}</DataContext.Provider>
 }
