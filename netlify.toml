@@ -4,6 +4,8 @@
   publish = "dist"
 
 [functions]
+  # Netlify deploys EVERY file in this folder as a function, so keep tests
+  # (netlify/marks.test.js) outside it.
   directory = "netlify/functions"
   node_bundler = "esbuild"
 

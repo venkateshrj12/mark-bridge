@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import marks from './marks.js'
+import marks from './functions/marks.js'
 
 afterEach(() => vi.unstubAllEnvs())
 
