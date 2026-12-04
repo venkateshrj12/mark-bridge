@@ -1,0 +1,14 @@
+# dependencies and build output
+node_modules
+dist
+.vercel
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+service-account*.json
+mark-bridge-*.json
+
+# local agent scratch
+.superpowers/
