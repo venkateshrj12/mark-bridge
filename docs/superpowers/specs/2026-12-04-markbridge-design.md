@@ -37,7 +37,7 @@ be readable, idiomatic React with comments where a learner would need them.
 
 ## Data source (as it is today)
 
-- Sheet ID `<SHEET_ID>`, tab `10E`, native Google Sheet.
+- Sheet ID kept in `.env` (`SHEET_ID`), tab `10E`, native Google Sheet.
 - Row 1 headers: `SL, Admin No, Student Name, Orientation, Sec, Session 1 … Session 13` (columns A–R).
 - 222 student rows. Marks are numbers, decimals occur (e.g. `6.5`), blanks mean "not marked".
 - 3 admission numbers appear twice (same student in two sections, different marks each time).
@@ -62,7 +62,7 @@ be readable, idiomatic React with comments where a learner would need them.
 
 ### My calls (correct any of these)
 
-- **Host: Vercel.** A Vite React app plus Node functions in `/api` deploys with zero config. Netlify works
+- **Host: Netlify** (changed from Vercel on 2026-12-05 at the user's request; see `netlify.toml`). Originally: **Vercel.** A Vite React app plus Node functions in `/api` deploys with zero config. Netlify works
   similarly; Cloudflare Pages was not picked because Google's Node client does not run on Workers.
 - **Language: JavaScript** (not TypeScript) to keep the learning focus on React itself.
 - **Vite + React + React Router**, plain CSS (one stylesheet, mobile-first). No UI library, so every
@@ -92,7 +92,7 @@ be readable, idiomatic React with comments where a learner would need them.
 ┌─────────────────────────────┐      ┌─────────────────────────────┐
 │ MarkBridge                  │      │ ← Students                  │
 │ [ Students ] [ Sessions ]   │      │ CHETAN KUMAR          [Edit] │
-│ 🔍 Search name or admin no  │      │ TST1003    · Sec E · Techno │
+│ 🔍 Search name or admin no  │      │ TST1003 · Sec E · Techno    │
 │─────────────────────────────│      │─────────────────────────────│
 │ AARAV MEHTA     TST1001    E│      │ Session 1               22  │
 │ AARAV MEHTA     TST1001    G│      │ Session 2               13  │

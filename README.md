@@ -6,18 +6,18 @@ Look up and edit class marks kept in a Google Sheet, from a phone.
 - **Sessions**: search for a session (e.g. `3`), then open it to see every student's mark.
 - **Edit**: both detail screens have Edit → Save / Cancel. Save writes the changed cells straight back to the sheet.
 
-Built with React + Vite, hosted on Vercel, and it talks to Google Sheets through a service account.
+Built with React + Vite, hosted on Netlify, and it talks to Google Sheets through a service account.
 
 ---
 
 ## How it works
 
 ```
-Phone / browser                Vercel                          Google
-┌───────────────┐   fetch    ┌──────────────────┐   Sheets API  ┌──────────────┐
-│ React app     │ ─────────▶ │ /api/marks       │ ────────────▶ │ Google Sheet │
-│ (src/)        │ ◀───────── │ (api/marks.js)   │ ◀──────────── │ tab "10E"    │
-└───────────────┘    JSON    └──────────────────┘               └──────────────┘
+Phone / browser                Netlify                              Google
+┌───────────────┐   fetch    ┌───────────────────────────┐ Sheets API ┌──────────────┐
+│ React app     │ ─────────▶ │ /api/marks                │ ─────────▶ │ Google Sheet │
+│ (src/)        │ ◀───────── │ netlify/functions/marks.js│ ◀───────── │ tab "10E"    │
+└───────────────┘    JSON    └───────────────────────────┘            └──────────────┘
 ```
 
 The browser never sees the Google key. Only the `/api/marks` function holds it.
@@ -35,7 +35,10 @@ The browser never sees the Google key. Only the `/api/marks` function holds it.
 | `src/components/MarkCell.jsx` | A mark, or an input box while editing | conditional rendering |
 | `src/lib/*` | Plain functions: search matching, mark parsing | pure functions (easy to test) |
 | `src/api.js` | The only place the browser calls the server | `fetch` |
-| `api/marks.js` | The Vercel serverless function | |
+| `netlify/functions/marks.js` | The Netlify serverless function (a few lines around the handler) | web `Request` / `Response` |
+| `netlify.toml` | Build command, `/api/marks` → function, and "every other URL loads the app" | |
+| `server/handler.js` | The API itself: `{ method, body }` → `{ status, body }`, no platform code | |
+| `server/api.js` | Chooses the fake sheet or the real Google sheet from env vars | |
 | `server/marks.js` | Understands the sheet layout; plans safe writes | pure functions |
 | `server/sheet.js` | Google Sheets client (read / write) | |
 | `server/fakeSheet.js` | Made-up data so the app runs without Google | |
@@ -44,7 +47,7 @@ The browser never sees the Google key. Only the `/api/marks` function holds it.
 
 - Only the cells you changed are written.
 - Before writing, the server reads the sheet again and checks that each target row still holds the same
-  **admission number and name**. If someone sorted or edited the sheet in the meantime, **nothing** is saved
+  **admission number, name and section**. If someone sorted or edited the sheet in the meantime, **nothing** is saved
   and the app tells you why. Your typed changes stay on screen.
 - The same student can appear twice (two sections). Each sheet row is treated as its own entry.
 
@@ -97,18 +100,21 @@ column shows up automatically.
 
 ---
 
-## Deploy to Vercel
+## Deploy to Netlify
 
 1. Push this repo to GitHub.
-2. On vercel.com: **Add New → Project**, import the repo. Vercel detects Vite. Keep the defaults.
-3. **Settings → Environment Variables**: add
+2. On app.netlify.com: **Add new project → Import an existing project → GitHub**, pick the repo.
+   The build settings come from `netlify.toml` (`npm run build`, publish `dist`), so keep the defaults.
+3. **Project configuration → Environment variables**: add (scope: all, or at least Functions)
    - `GOOGLE_SERVICE_ACCOUNT_JSON`: the one-line JSON
    - `SHEET_ID`
-   - `SHEET_TAB`: `10E`
+   - `SHEET_TAB`: `10E` (or `Copy of 10E` while testing)
    - Leave `USE_FAKE_SHEET` unset.
-4. Deploy, then open the URL on the phone. Tip: "Add to Home Screen" makes it feel like an app.
+4. **Deploys → Trigger deploy → Deploy project**, then open the URL on the phone.
+   Tip: "Add to Home Screen" makes it feel like an app.
 
-Changing an environment variable needs a **redeploy** (Deployments → ⋯ → Redeploy) to take effect.
+Changing an environment variable needs a **new deploy** (Deploys → Trigger deploy) to take effect.
+Netlify functions allow about 4 KB of environment variables in total; the key JSON is about 2.4 KB, so it fits.
 
 There's no login: anyone with the link can view and edit marks. Share the link privately.
 
@@ -118,5 +124,5 @@ There's no login: anyone with the link can view and edit marks. Share the link p
 
 1. Google Cloud → the service account → **Keys** → delete the key. The leaked-key risk goes away with it.
 2. In the sheet, **Share** → remove the service-account email.
-3. Vercel → the project → Settings → **Delete project** (or at least remove the env vars).
+3. Netlify → the project → Project configuration → **Delete project** (or at least remove the env vars).
 4. Delete the local key file and `.env`.
