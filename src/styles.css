@@ -1,4 +1,327 @@
+/* MarkBridge styles: written for phones first, then widened for desktop at the bottom. */
+
+/* Colour tokens: change these to re-theme the whole app. */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --text: #1b2430;
+  --muted: #5b6776;
+  --line: #e2e7ee;
+  --brand: #1f4e79;
+  --brand-soft: #e7eff7;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --ok: #1e7b46;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d;
+    --surface: #1a212b;
+    --text: #e6ebf1;
+    --muted: #9aa6b4;
+    --line: #2a3340;
+    --brand: #7fb2e5;
+    --brand-soft: #1e2d3d;
+    --danger: #ff8a80;
+    --danger-soft: #3a1f1d;
+    --ok: #6fd39b;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px; /* 16px+ stops iPhones zooming in when an input is focused */
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+
+/* ---------- Header and tabs (stay at the top while scrolling) ---------- */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--brand);
+  color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .top {
+    background: #16324d;
+  }
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 4px;
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.tabs {
+  display: flex;
+}
+
+.tabs a {
+  flex: 1;
+  text-align: center;
+  padding: 12px 0;
+  font-weight: 600;
+  opacity: 0.75;
+  border-bottom: 3px solid transparent;
+}
+
+.tabs a.active {
+  opacity: 1;
+  border-bottom-color: #fff;
+}
+
+main {
+  padding: 0 16px 48px;
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button.ghost {
+  background: transparent;
+  color: inherit;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+button.primary {
+  background: var(--brand);
+  color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  button.primary {
+    color: #0d1620;
+  }
+}
+
+button.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* ---------- Search ---------- */
+
+.search {
+  position: sticky;
+  top: 99px; /* just below the sticky header */
+  z-index: 5;
+  background: var(--bg);
+  padding: 12px 0 8px;
+}
+
+.search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.search input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 0;
+}
+
+.count,
+.empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 4px 2px 8px;
+}
+
+.empty {
+  text-align: center;
+  padding: 24px 0;
+}
+
+/* ---------- Lists ---------- */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.list-row,
+.mark-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px; /* comfortable tap target */
+  padding: 8px 14px;
+}
+
+.list-row {
+  justify-content: space-between;
+}
+
+.list-row:active {
+  background: var(--brand-soft);
+}
+
+.primary {
+  font-weight: 600;
+}
+
+.secondary {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.sl {
+  width: 2.2em;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.mark-row > .primary {
+  flex: 1;
+}
+
+.mark {
+  min-width: 3.5em;
+  text-align: right;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Detail pages ---------- */
+
+.back {
+  display: inline-block;
+  padding: 14px 2px 4px;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.detail-head {
+  margin: 8px 2px 12px;
+}
+
+.detail-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.35rem;
+}
+
+.detail-head p {
+  margin: 0;
+}
+
+/* ---------- Banners ---------- */
+
+.banner {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.banner-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.banner-info {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+
+/* ---------- Wider screens (office computer) ---------- */
+
+@media (min-width: 720px) {
+  main {
+    padding: 0 24px 64px;
+  }
+
+  .search {
+    top: 99px;
+  }
+
+  /* Student and session lists flow into two columns; mark tables stay one column. */
+  .list:not(.marks) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .list:not(.marks) li + li {
+    border-top: none;
+  }
+
+  .list:not(.marks) li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .list:not(.marks) li:nth-child(odd) {
+    border-right: 1px solid var(--line);
+  }
 }

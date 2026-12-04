@@ -12,3 +12,4 @@ mark-bridge-*.json
 
 # local agent scratch
 .superpowers/
+.gstack/
