@@ -1,0 +1,21 @@
+# Netlify build and routing settings.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# The React app calls /api/marks; send it to the function.
+[[redirects]]
+  from = "/api/marks"
+  to = "/.netlify/functions/marks"
+  status = 200
+
+# Every other URL (/students/12, /sessions/3, ...) loads the React app, which
+# picks the page from the URL. Without this, refreshing a page would show "Not found".
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

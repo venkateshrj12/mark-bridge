@@ -9,16 +9,17 @@ Plan: `docs/superpowers/plans/2026-12-05-markbridge.md`
 
 ## Commands
 
-- `npm run dev` — app + `/api/marks` locally (Vite plugin mounts the Vercel handler)
+- `npm run dev` — app + `/api/marks` locally (Vite plugin mounts the same handler)
 - `npm test` — Vitest
 - `npm run build` — production build to `dist/`
 
 ## Layout
 
 - `src/` — React app (pages, components, hooks, lib)
-- `api/marks.js` — Vercel serverless function (GET read, POST write)
-- `server/` — sheet logic shared by the function: `marks.js` (pure parse/plan, unit-tested),
-  `sheet.js` (Google Sheets client), `handler.js` (HTTP), `fakeSheet.js` (made-up data)
+- `netlify/functions/marks.js` — Netlify function for `/api/marks` (routing in `netlify.toml`)
+- `server/` — host-neutral API: `handler.js` ({method, body} → {status, body}), `api.js` (picks
+  fake or Google sheet from env), `marks.js` (pure parse/plan, unit-tested), `sheet.js` (Google client),
+  `fakeSheet.js` (made-up data)
 
 ## Env vars (`.env`, never committed; template in `.env.example`)
 

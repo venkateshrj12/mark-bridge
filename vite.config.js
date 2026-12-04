@@ -1,30 +1,29 @@
-import { existsSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// In production, Vercel runs `api/marks.js` as a serverless function.
-// Locally, `vite` only serves the React app, so this small plugin mounts the
-// same handler at /api/marks. That way `npm run dev` is the only command you need.
+// In production, Netlify runs netlify/functions/marks.js for /api/marks.
+// Locally, `vite` only serves the React app, so this small plugin answers /api/marks
+// with the same handler. That way `npm run dev` is the only command you need.
 function apiDevServer() {
   return {
     name: 'mark-bridge-api-dev-server',
     configureServer(server) {
       server.middlewares.use('/api/marks', async (req, res) => {
-        if (!existsSync('api/marks.js')) {
-          res.statusCode = 404
-          res.end('api/marks.js not created yet')
-          return
+        // ssrLoadModule picks up edits to server code without restarting.
+        const { handleMarks } = await server.ssrLoadModule('/server/api.js')
+        let body
+        try {
+          body = await readJsonBody(req)
+        } catch {
+          return sendJson(res, 400, { error: 'Request body must be JSON' })
         }
-        // ssrLoadModule reloads the file on every request, so edits show up without restarting.
-        const { default: handler } = await server.ssrLoadModule('/api/marks.js')
-        req.body = await readJsonBody(req)
-        await handler(req, withVercelHelpers(res))
+        const result = await handleMarks({ method: req.method, body })
+        sendJson(res, result.status, result.body)
       })
     },
   }
 }
 
-// Vercel gives handlers a parsed `req.body`; plain Node does not, so we parse it here.
 async function readJsonBody(req) {
   if (req.method !== 'POST') return undefined
   let text = ''
@@ -32,17 +31,10 @@ async function readJsonBody(req) {
   return text ? JSON.parse(text) : undefined
 }
 
-// Vercel adds `res.status(code).json(obj)`; we add the same two helpers to Node's response.
-function withVercelHelpers(res) {
-  res.status = (code) => {
-    res.statusCode = code
-    return res
-  }
-  res.json = (obj) => {
-    res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify(obj))
-  }
-  return res
+function sendJson(res, status, obj) {
+  res.statusCode = status
+  res.setHeader('Content-Type', 'application/json')
+  res.end(JSON.stringify(obj))
 }
 
 export default defineConfig(({ mode }) => {

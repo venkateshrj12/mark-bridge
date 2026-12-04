@@ -3,31 +3,16 @@ import { createHandler } from './handler.js'
 import { createFakeSheet } from './fakeSheet.js'
 import { createGoogleSheet } from './sheet.js'
 
-// A minimal stand-in for Vercel's response object: records status and JSON body.
-function fakeRes() {
-  const res = { statusCode: 200, body: undefined }
-  res.status = (code) => {
-    res.statusCode = code
-    return res
-  }
-  res.json = (obj) => {
-    res.body = obj
-    return res
-  }
-  return res
-}
-
+// The handler takes { method, body } and returns { status, body }: no web framework needed.
 async function call(handler, req) {
-  const res = fakeRes()
-  await handler(req, res)
-  return res
+  return handler(req)
 }
 
 describe('marks API handler', () => {
   test('GET returns sessions and students', async () => {
     const sheet = createFakeSheet()
     const res = await call(createHandler(() => sheet), { method: 'GET' })
-    expect(res.statusCode).toBe(200)
+    expect(res.status).toBe(200)
     expect(res.body.sessions).toHaveLength(13)
     expect(res.body.students[0]).toMatchObject({ row: 2, adminNo: 'TST1001', name: 'AARAV MEHTA' })
   })
@@ -39,7 +24,7 @@ describe('marks API handler', () => {
       method: 'POST',
       body: { updates: [{ row: 6, adminNo: 'TST1005', name: 'ESHAN GOWDA', session: 'Session 3', value: 11 }] },
     })
-    expect(res.statusCode).toBe(200)
+    expect(res.status).toBe(200)
     const eshan = res.body.students.find((s) => s.row === 6)
     expect(eshan.marks['Session 3']).toBe(11)
   })
@@ -56,38 +41,38 @@ describe('marks API handler', () => {
         ],
       },
     })
-    expect(res.statusCode).toBe(409)
+    expect(res.status).toBe(409)
     expect(res.body.error).toContain('SOMEONE ELSE')
     expect(writeCells).not.toHaveBeenCalled()
   })
 
   test('POST with no updates is a 400', async () => {
     const res = await call(createHandler(() => createFakeSheet()), { method: 'POST', body: {} })
-    expect(res.statusCode).toBe(400)
+    expect(res.status).toBe(400)
   })
 
   test('reports missing credentials', async () => {
     const res = await call(createHandler(() => createGoogleSheet({ SHEET_ID: 'abc' })), { method: 'GET' })
-    expect(res.statusCode).toBe(500)
+    expect(res.status).toBe(500)
     expect(res.body.error).toContain('GOOGLE_SERVICE_ACCOUNT_JSON is not set')
   })
 
   test('reports invalid credentials JSON', async () => {
     const env = { SHEET_ID: 'abc', GOOGLE_SERVICE_ACCOUNT_JSON: '{not json' }
     const res = await call(createHandler(() => createGoogleSheet(env)), { method: 'GET' })
-    expect(res.statusCode).toBe(500)
+    expect(res.status).toBe(500)
     expect(res.body.error).toContain('GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON')
   })
 
   test('reports missing SHEET_ID', async () => {
     const env = { GOOGLE_SERVICE_ACCOUNT_JSON: '{"client_email":"a@b","private_key":"k"}' }
     const res = await call(createHandler(() => createGoogleSheet(env)), { method: 'GET' })
-    expect(res.statusCode).toBe(500)
+    expect(res.status).toBe(500)
     expect(res.body.error).toContain('SHEET_ID is not set')
   })
 
   test('rejects PUT with 405', async () => {
     const res = await call(createHandler(() => createFakeSheet()), { method: 'PUT' })
-    expect(res.statusCode).toBe(405)
+    expect(res.status).toBe(405)
   })
 })
