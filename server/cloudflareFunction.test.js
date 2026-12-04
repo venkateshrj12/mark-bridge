@@ -1,10 +1,11 @@
-import { afterEach, expect, test, vi } from 'vitest'
-import marks from './functions/marks.js'
+import { expect, test } from 'vitest'
+import { onRequest } from '../functions/api/marks.js'
 
-afterEach(() => vi.unstubAllEnvs())
+// Cloudflare calls the function with { request, env }; env holds the dashboard settings.
+const env = { USE_FAKE_SHEET: 'true' }
+const marks = (request) => onRequest({ request, env })
 
-test('Netlify function answers GET with JSON from the fake sheet', async () => {
-  vi.stubEnv('USE_FAKE_SHEET', 'true')
+test('Cloudflare function answers GET with JSON from the fake sheet', async () => {
   const res = await marks(new Request('http://localhost/api/marks'))
   expect(res.status).toBe(200)
   expect(res.headers.get('content-type')).toContain('application/json')
@@ -12,8 +13,7 @@ test('Netlify function answers GET with JSON from the fake sheet', async () => {
   expect(body.sessions).toHaveLength(13)
 })
 
-test('Netlify function passes the POST body to the handler', async () => {
-  vi.stubEnv('USE_FAKE_SHEET', 'true')
+test('Cloudflare function passes the POST body to the handler', async () => {
   const res = await marks(
     new Request('http://localhost/api/marks', {
       method: 'POST',
@@ -26,8 +26,7 @@ test('Netlify function passes the POST body to the handler', async () => {
   expect(body.students.find((s) => s.row === 6).marks['Session 4']).toBe(8)
 })
 
-test('Netlify function rejects a POST body that is not JSON with 400', async () => {
-  vi.stubEnv('USE_FAKE_SHEET', 'true')
+test('Cloudflare function rejects a POST body that is not JSON with 400', async () => {
   const res = await marks(new Request('http://localhost/api/marks', { method: 'POST', body: 'not json' }))
   expect(res.status).toBe(400)
 })

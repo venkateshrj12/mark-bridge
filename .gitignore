@@ -1,11 +1,12 @@
 # dependencies and build output
 node_modules
 dist
-.vercel
+.wrangler
 
 # secrets: never commit these
 .env
 .env.*
+.dev.vars*
 !.env.example
 service-account*.json
 mark-bridge-*.json

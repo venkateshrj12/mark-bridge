@@ -1,14 +1,14 @@
 // The API logic, independent of the hosting platform.
-// Input { method, body } → output { status, body }. Netlify (and the local dev server)
-// wrap this in a few lines; see netlify/functions/marks.js and vite.config.js.
-// `getSheet` returns { tab, readValues, writeCells } — the real Google sheet or the fake one.
+// Input { method, body, env } → output { status, body }. Cloudflare (and the local dev server)
+// wrap this in a few lines; see functions/api/marks.js and vite.config.js.
+// `getSheet(env)` returns { tab, readValues, writeCells } — the real Google sheet or the fake one.
 import { parseRows, planUpdates } from './marks.js'
 
 export function createHandler(getSheet) {
-  return async function handle({ method, body }) {
+  return async function handle({ method, body, env }) {
     try {
       if (method === 'GET') {
-        const sheet = getSheet()
+        const sheet = getSheet(env)
         return { status: 200, body: parseRows(await sheet.readValues()) }
       }
 
@@ -17,7 +17,7 @@ export function createHandler(getSheet) {
         if (!Array.isArray(updates) || updates.length === 0) {
           return { status: 400, body: { error: 'Nothing to save' } }
         }
-        const sheet = getSheet()
+        const sheet = getSheet(env)
         // Re-read right before writing, so the row check sees the sheet as it is now.
         const { data, errors } = planUpdates(await sheet.readValues(), sheet.tab, updates)
         if (errors.length > 0) {

@@ -1,18 +1,20 @@
-// Picks the data source from environment variables and builds the request handler.
+// Picks the data source from the settings (`env`) and builds the request handler.
+// `env` comes from the host: Cloudflare passes it to the function, the local dev server
+// passes process.env (filled from .env).
 import { createHandler } from './handler.js'
 import { createFakeSheet } from './fakeSheet.js'
 import { createGoogleSheet } from './sheet.js'
 
-// One fake sheet per server process, so saves are visible on the next read.
+// One fake sheet per server instance, so saves are visible on the next read.
 let fakeSheet
 
-function getSheet() {
-  if (process.env.USE_FAKE_SHEET === 'true') {
+function getSheet(env = {}) {
+  if (env.USE_FAKE_SHEET === 'true') {
     fakeSheet ??= createFakeSheet()
     return fakeSheet
   }
-  return createGoogleSheet(process.env)
+  return createGoogleSheet(env)
 }
 
-/** handleMarks({ method, body }) → Promise<{ status, body }> */
+/** handleMarks({ method, body, env }) → Promise<{ status, body }> */
 export const handleMarks = createHandler(getSheet)

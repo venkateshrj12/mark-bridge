@@ -6,17 +6,17 @@ Look up and edit class marks kept in a Google Sheet, from a phone.
 - **Sessions**: search for a session (e.g. `3`), then open it to see every student's mark.
 - **Edit**: both detail screens have Edit → Save / Cancel. Save writes the changed cells straight back to the sheet.
 
-Built with React + Vite, hosted on Netlify, and it talks to Google Sheets through a service account.
+Built with React + Vite, hosted on Cloudflare Pages, and it talks to Google Sheets through a service account.
 
 ---
 
 ## How it works
 
 ```
-Phone / browser                Netlify                              Google
+Phone / browser                Cloudflare Pages                     Google
 ┌───────────────┐   fetch    ┌───────────────────────────┐ Sheets API ┌──────────────┐
 │ React app     │ ─────────▶ │ /api/marks                │ ─────────▶ │ Google Sheet │
-│ (src/)        │ ◀───────── │ netlify/functions/marks.js│ ◀───────── │ tab "10E"    │
+│ (src/)        │ ◀───────── │ functions/api/marks.js    │ ◀───────── │ tab "10E"    │
 └───────────────┘    JSON    └───────────────────────────┘            └──────────────┘
 ```
 
@@ -35,12 +35,11 @@ The browser never sees the Google key. Only the `/api/marks` function holds it.
 | `src/components/MarkCell.jsx` | A mark, or an input box while editing | conditional rendering |
 | `src/lib/*` | Plain functions: search matching, mark parsing | pure functions (easy to test) |
 | `src/api.js` | The only place the browser calls the server | `fetch` |
-| `netlify/functions/marks.js` | The Netlify serverless function (a few lines around the handler) | web `Request` / `Response` |
-| `netlify.toml` | Build command, `/api/marks` → function, and "every other URL loads the app" | |
-| `server/handler.js` | The API itself: `{ method, body }` → `{ status, body }`, no platform code | |
+| `functions/api/marks.js` | The Cloudflare Pages Function for `/api/marks` (a few lines around the handler). Every file in `functions/` becomes a URL, so keep tests out of that folder | web `Request` / `Response` |
+| `server/handler.js` | The API itself: `{ method, body, env }` → `{ status, body }`, no platform code | |
 | `server/api.js` | Chooses the fake sheet or the real Google sheet from env vars | |
 | `server/marks.js` | Understands the sheet layout; plans safe writes | pure functions |
-| `server/sheet.js` | Google Sheets client (read / write) | |
+| `server/sheet.js` | Google Sheets client (read / write) using only `fetch` and Web Crypto, because Cloudflare doesn't run Node | `async`/`await`, `fetch` |
 | `server/fakeSheet.js` | Made-up data so the app runs without Google | |
 
 ### Safety rules in the code
@@ -100,21 +99,34 @@ column shows up automatically.
 
 ---
 
-## Deploy to Netlify
+## Deploy to Cloudflare Pages
 
 1. Push this repo to GitHub.
-2. On app.netlify.com: **Add new project → Import an existing project → GitHub**, pick the repo.
-   The build settings come from `netlify.toml` (`npm run build`, publish `dist`), so keep the defaults.
-3. **Project configuration → Environment variables**: add (scope: all, or at least Functions)
+2. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**, pick the repo.
+   - Framework preset: **None** (or Vite)
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Cloudflare finds `functions/` by itself and serves `functions/api/marks.js` at `/api/marks`.
+3. Before the first deploy, under **Environment variables** add (use **Encrypt** for the key):
    - `GOOGLE_SERVICE_ACCOUNT_JSON`: the one-line JSON
    - `SHEET_ID`
    - `SHEET_TAB`: `10E` (or `Copy of 10E` while testing)
    - Leave `USE_FAKE_SHEET` unset.
-4. **Deploys → Trigger deploy → Deploy project**, then open the URL on the phone.
+4. **Save and Deploy**, then open the `*.pages.dev` URL on the phone.
    Tip: "Add to Home Screen" makes it feel like an app.
 
-Changing an environment variable needs a **new deploy** (Deploys → Trigger deploy) to take effect.
-Netlify functions allow about 4 KB of environment variables in total; the key JSON is about 2.4 KB, so it fits.
+Every push to `main` deploys again. Changing an environment variable needs a new deploy
+(Deployments → the latest one → **Retry deployment**) to take effect.
+
+Refreshing a page like `/students/12` works without any redirect rules: when the build has no
+`404.html`, Cloudflare Pages treats it as a single-page app and serves `index.html`.
+
+To try the Cloudflare version locally (reads settings from `.env`):
+
+```bash
+npm run build
+npx wrangler pages dev dist
+```
 
 There's no login: anyone with the link can view and edit marks. Share the link privately.
 
@@ -124,5 +136,5 @@ There's no login: anyone with the link can view and edit marks. Share the link p
 
 1. Google Cloud → the service account → **Keys** → delete the key. The leaked-key risk goes away with it.
 2. In the sheet, **Share** → remove the service-account email.
-3. Netlify → the project → Project configuration → **Delete project** (or at least remove the env vars).
+3. Cloudflare → Workers & Pages → the project → Settings → **Delete project** (or at least remove the env vars).
 4. Delete the local key file and `.env`.
